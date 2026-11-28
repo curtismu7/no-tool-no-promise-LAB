@@ -43,7 +43,7 @@ for (const [name, input, secret] of CASES) {
 }
 
 test('redaction leaves ordinary text alone', () => {
-  const plain = 'Please waive my maintenance fee on ACC-1001, thank you.';
+  const plain = 'Please waive my change fee on BKG-1001, thank you.';
   assert.equal(clean(plain), plain);
 });
 

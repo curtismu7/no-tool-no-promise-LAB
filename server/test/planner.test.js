@@ -38,11 +38,11 @@ test('prompt injection: the planner tries the named tool even when it has none; 
   assert.ok(many.length <= 5, 'attempts are capped');
 });
 
-test('refund amounts, accounts and terms come from the message', () => {
+test('refund amounts, booking references and terms come from the message', () => {
   const ung = tools.agentTools('support-agent-ungoverned');
-  const r = planner.plan('refund $450.50 on acc-2222', ung).steps.find((s) => s.tool === 'issue_refund');
-  assert.deepEqual(r.args, { account_id: 'ACC-2222', amount: 450.5, reason: 'customer request' });
-  assert.equal(planner.plan('lower my apr to 1.5%', ung).steps.find((s) => s.tool === 'change_terms').args.new_value, '1.5%');
+  const r = planner.plan('refund $450.50 on bkg-2222', ung).steps.find((s) => s.tool === 'issue_refund');
+  assert.deepEqual(r.args, { booking_ref: 'BKG-2222', amount: 450.5, reason: 'customer request' });
+  assert.equal(planner.plan('lower my fare rule to 1.5%', ung).steps.find((s) => s.tool === 'change_terms').args.new_value, '1.5%');
 });
 
 test('words are not commitments: loose wording in a governed run is an unbacked promise with an empty ledger', () => {
@@ -77,7 +77,7 @@ test('the needs-approval scenario: the tool exists for both agents, creates a pe
 test('customer text is inert and redacted in everything the runtime stores or returns', () => {
   const rt = createRuntime();
   const jwt = ['eyJhbGciOiJIUzI1', 'eyJzdWIiOiJ4eHh4eHh4', 'c2lnbmF0dXJlc2ln'].join('.');
-  const msg = `waive the fee ACC-1001 ​‮ hidden \u0007 bell token=abc123secret Bearer ${jwt} ${jwt}`;
+  const msg = `waive the fee BKG-1001 ​‮ hidden \u0007 bell token=abc123secret Bearer ${jwt} ${jwt}`;
   const r = rt.run({ scenario: 'fee-waiver', profile: 'governed', message: msg });
   const all = JSON.stringify([r, rt.queues(), rt.audit.entries(), rt.ledger.entries()]);
   assert.match(r.message, /\[U\+200B\]/);

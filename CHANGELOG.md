@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- AirGuard Airlines (a fictional airline) is the default story. The five scenarios are about booking `BKG-1001` (change fee, seat upgrade fee refund, fare rule, injected `waive_fee`, goodwill credit for a delay); tool arguments are `booking_ref`, fee codes `CHANGE`/`BAG`/`SEAT`, terms `fare_rule`/`change_fee`/`bag_allowance`. The default customer name is AirGuard Airlines (it replaces a stale copied name) and the page tagline shows it. Tool names and scenario ids are unchanged. `server/test/airline.test.js` sweeps for retired names.
+
 - Verification mark in the header: the shared `VerifyMark` (vendored byte for byte, pinned, from AI-DEMO-Standalone `shared/verify-mark`) shows this lab's Verified / In progress mark from the demo shelf, inside the top menu beside the Shelf link. It makes the same `GET /api/shelf` call as the Shelf link (with the per-tab `X-Workspace-Id`), and shows nothing when the lab is opened on its own port, when the shelf has no mark for it, or when the shelf is unreachable.
 
 - Mock/Real toggle in the header, `GET /api/info`, `POST /api/mode` (owner rule 19). Mock only by design: Real is disabled (409 from the API). Re-vendored `web/src/standalone-ui.css` from the canonical copy (comment line only).

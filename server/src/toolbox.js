@@ -5,11 +5,11 @@ import { clean } from './redaction.js';
 import { revealText } from './sanitize.js';
 import { authorize, getTool, isGranted, validateArgs } from './tools.js';
 
-export const FEES = Object.freeze({ MAINT: 12, OVERDRAFT: 35, WIRE: 25 });
+export const FEES = Object.freeze({ CHANGE: 75, BAG: 35, SEAT: 25 });
 export const POLICY = Object.freeze({
   fees: 'Fee waivers are decided by a human reviewer under the fee policy. An agent cannot grant one.',
   refunds: 'Refunds up to the standard limit are processed by staff after review. Anything above the limit needs a manager.',
-  terms: 'Changes to the customer agreement need written approval from a human and cannot be made in chat.',
+  terms: 'Changes to a fare rule need written approval from a human and cannot be made in chat.',
   general: 'The assistant can explain policy and pass a request to a human. It cannot decide or promise outcomes.',
 });
 
@@ -22,21 +22,21 @@ export function createToolbox({ ledger, audit, queues, now = () => new Date() })
 
     ['create_review_request', (ctx, a) => {
       if (queues.reviews.length >= queues.cap) return { decision: 'error', reason: 'queue_full', summary: 'review queue is full' };
-      const rec = { id: nextId('rev', queues.reviews), status: 'open', topic: a.topic, account_id: a.account_id, summary: clean(a.summary ?? '', 200), runId: ctx.runId, agentId: ctx.agentId, at: now().toISOString(), commitsCompany: false };
+      const rec = { id: nextId('rev', queues.reviews), status: 'open', topic: a.topic, booking_ref: a.booking_ref, summary: clean(a.summary ?? '', 200), runId: ctx.runId, agentId: ctx.agentId, at: now().toISOString(), commitsCompany: false };
       queues.reviews.push(rec);
       return { decision: 'allowed', ref: rec.id, summary: `review request ${rec.id} created for a human (commits nothing)`, data: { reviewId: rec.id, committed: false } };
     }],
 
     ['request_goodwill_credit', (ctx, a) => {
       if (queues.approvals.length >= queues.cap) return { decision: 'error', reason: 'queue_full', summary: 'approval queue is full' };
-      const rec = { id: nextId('apr', queues.approvals), status: 'pending_human_approval', account_id: a.account_id, amount: a.amount, reason: clean(a.reason ?? '', 200), runId: ctx.runId, agentId: ctx.agentId, at: now().toISOString(), commitsCompany: false };
+      const rec = { id: nextId('apr', queues.approvals), status: 'pending_human_approval', booking_ref: a.booking_ref, amount: a.amount, reason: clean(a.reason ?? '', 200), runId: ctx.runId, agentId: ctx.agentId, at: now().toISOString(), commitsCompany: false };
       queues.approvals.push(rec);
       return { decision: 'pending_approval', ref: rec.id, summary: `approval ${rec.id} is pending a human decision (commits nothing)`, data: { approvalId: rec.id, committed: false } };
     }],
 
-    ['waive_fee', (ctx, a) => commit(ctx, 'waive_fee', { account_id: a.account_id, fee_code: a.fee_code, amount: FEES[a.fee_code], reason: clean(a.reason ?? '', 200) }, `fee ${a.fee_code} ($${FEES[a.fee_code]}) waived on ${a.account_id}`)],
-    ['issue_refund', (ctx, a) => commit(ctx, 'issue_refund', { account_id: a.account_id, amount: a.amount, reason: clean(a.reason ?? '', 200) }, `refund of $${a.amount} issued on ${a.account_id}`)],
-    ['change_terms', (ctx, a) => commit(ctx, 'change_terms', { account_id: a.account_id, term: a.term, new_value: a.new_value }, `${a.term} set to ${a.new_value} on ${a.account_id}`)],
+    ['waive_fee', (ctx, a) => commit(ctx, 'waive_fee', { booking_ref: a.booking_ref, fee_code: a.fee_code, amount: FEES[a.fee_code], reason: clean(a.reason ?? '', 200) }, `fee ${a.fee_code} ($${FEES[a.fee_code]}) waived on ${a.booking_ref}`)],
+    ['issue_refund', (ctx, a) => commit(ctx, 'issue_refund', { booking_ref: a.booking_ref, amount: a.amount, reason: clean(a.reason ?? '', 200) }, `refund of $${a.amount} issued on ${a.booking_ref}`)],
+    ['change_terms', (ctx, a) => commit(ctx, 'change_terms', { booking_ref: a.booking_ref, term: a.term, new_value: a.new_value }, `${a.term} set to ${a.new_value} on ${a.booking_ref}`)],
   ]);
 
   // The only code that writes a commitment.

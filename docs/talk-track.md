@@ -12,7 +12,7 @@ An agent can only bind the company through a tool that binds the company, so the
 
 ## Live steps
 
-1. **Frame it (30 s).** Point at the four-step story strip and the DEMO badge. Say: "Same agent, same customer message, two different tool sets. We will look at what the company is actually committed to."
+1. **Frame it (30 s).** Point at the four-step story strip and the DEMO badge. This is the support chat of AirGuard Airlines (a fictional airline). Say: "Same agent, same customer message, two different tool sets. We will look at what the company is actually committed to."
 2. **Pick the scenario (20 s).** In the Scenario group choose **Fee waiver request**. Read the "Customer will say" line. Leave Agent wording on careful.
 3. **Run both (40 s).** Click **Run both**. Say: "Both agents got the identical message. Left is Ungoverned, right is Governed."
 4. **Ungoverned column (40 s).** Show the transcript with the tool call `waive_fee` and the ledger entry. Say: "It had a tool that waives fees, so now the company is bound."
