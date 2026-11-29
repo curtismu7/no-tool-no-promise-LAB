@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-No tool, no promise: a Demo-tier app (mock only, no tenant, no LLM, no network). A deterministic scripted support agent runs twice, once with an ungoverned tool set (`waive_fee`, `issue_refund`, `change_terms`) and once with a governed one (no commit tools), next to a hash-chained commitment ledger that only tools can write. The point: the tool set is the authorization boundary, not the wording. See [README.md](README.md) for the full description, API and UI; do not copy it here.
+No tool, no promise: a Demo-tier app (mock only, no tenant, no LLM, no network). A deterministic scripted support agent runs twice, once with an ungoverned tool set (`waive_fee`, `issue_refund`, `change_terms`) and once with a governed one (no commit tools), next to a hash-chained commitment ledger that only tools can write. The story is AirGuard Airlines (a fictional airline; booking references `BKG-1001`; the default customer name is in `server/src/customer.js`). The point: the tool set is the authorization boundary, not the wording. See [README.md](README.md) for the full description, API and UI; do not copy it here.
 
 ## Commands
 
@@ -31,6 +31,7 @@ Port 5350 (`NTNP_PORT`, must be in 5350-5399; tests use 5380-5399). Docker is Or
 - The forbidden-strings scan must print 0: `git log -p --all | grep -cF -f ~/.config/demo-kit/forbidden-strings.txt`. Never print that file. gitleaks runs in `.githooks/pre-commit`.
 - `MODE` is `local` (default) or `se-mock`. In se-mock, state is per workspace (`X-Workspace-Id`, see `server/src/workspaces.js`); never add process-wide state for visitor data. Any live flag (`NTNP_LIVE`, `NTNP_LLM_URL`, `NTNP_TENANT`, `NTNP_CREDENTIALS`) is refused in se-mock, and `docs/k8s.md` has the state inventory.
 - Mock tokens and values are labelled as mock. Product claims are UNVERIFIED unless sourced; this repo makes none.
+- Retired names (earlier airline brands, the other family brands, this lab's old bank wording) must not reach a run: `server/test/airline.test.js` and `web/src/test/app.test.jsx` sweep for them. Add any new retired name to that regex.
 - Do not add a route, field or UI path that lets a request name an agent or a tool, or that writes the ledger outside `server/src/toolbox.js`.
 
 ## Where the safety claims are pinned

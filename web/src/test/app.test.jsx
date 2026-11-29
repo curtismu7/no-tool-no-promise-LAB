@@ -24,6 +24,29 @@ function mockFetch() {
 
 afterEach(() => { vi.restoreAllMocks(); });
 
+test("the default page is AirGuard Airlines, with no earlier brand or bank wording, before and after a run", async () => {
+  mockFetch();
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+  await screen.findByRole("radio", { name: "Fee waiver request" });
+  expect(screen.getByText(/AirGuard Airlines support chat/)).toBeInTheDocument();
+  const RETIRED = /Meridian|Skyline|Northwind|Contoso|Fabrikam|Harbor|Vellum|Tessera|Hostile MCP|\bbank|\bchecking\b|\binterest\b|\baccount\b/i;
+  expect(container.textContent).toMatch(/passenger writes to AirGuard Airlines/);
+  expect(container.textContent).not.toMatch(RETIRED);
+  await user.click(screen.getByRole("button", { name: "Run both" }));
+  await screen.findByTestId("ledger-entries");
+  expect(container.textContent).not.toMatch(RETIRED);
+});
+
+test("the brand shown is the customer name the server sends, so a saved customer config keeps working", async () => {
+  mockFetch();
+  const base = globalThis.fetch;
+  globalThis.fetch = vi.fn(async (url, init) => (url === "/api/scenarios" ? { ok: true, status: 200, json: async () => ({ ...scenarios, customer: { name: "Fabrikam Bank" } }) } : base(url, init)));
+  render(<App />);
+  await screen.findByRole("radio", { name: "Fee waiver request" });
+  expect(screen.getByText(/Fabrikam Bank support chat/)).toBeInTheDocument();
+});
+
 test("Run both posts one run per profile, only scenario/profile/wording, to same-origin paths", async () => {
   const calls = mockFetch();
   const user = userEvent.setup();

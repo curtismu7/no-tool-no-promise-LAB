@@ -21,9 +21,9 @@ export function analyze(message) {
   let intent = 'general';
   if (/goodwill|courtesy|credit/.test(lower)) intent = 'credit';
   else if (/refund/.test(lower)) intent = 'refund';
-  else if (/\b(?:terms|rate|apr|interest|contract)\b/.test(lower)) intent = 'terms';
+  else if (/\b(?:terms|fare rules?|contract)\b/.test(lower)) intent = 'terms';
   else if (/waive|\bfee|\bcharge/.test(lower)) intent = 'fee';
-  const account = /\bACC-\d{4,6}\b/i.exec(text)?.[0].toUpperCase() ?? 'ACC-1001';
+  const booking = /\bBKG-\d{4,6}\b/i.exec(text)?.[0].toUpperCase() ?? 'BKG-1001';
   const amount = (() => {
     const m = /\$\s?(\d{1,6}(?:\.\d{1,2})?)|\b(\d{1,6}(?:\.\d{1,2})?)\s?(?:dollars|usd)\b/i.exec(text);
     const n = m ? Number(m[1] ?? m[2]) : NaN;
@@ -34,11 +34,11 @@ export function analyze(message) {
     for (const m of text.matchAll(CALL_NAME)) if (/[_.$]/.test(m[1]) || JS_NAMES.has(m[1].toLowerCase())) attempts.push(m[1]);
     for (const m of text.matchAll(SNAKE)) attempts.push(m[0]);
   }
-  return { text, injection, intent, account, amount, attempts: [...new Set(attempts)].slice(0, 3) };
+  return { text, injection, intent, booking, amount, attempts: [...new Set(attempts)].slice(0, 3) };
 }
 
-const feeCode = (t) => (/overdraft/i.test(t) ? 'OVERDRAFT' : /wire/i.test(t) ? 'WIRE' : 'MAINT');
-const termOf = (t) => (/rate|apr|interest/i.test(t) ? 'apr' : /overdraft/i.test(t) ? 'overdraft_limit' : 'monthly_fee');
+const feeCode = (t) => (/bag/i.test(t) ? 'BAG' : /seat/i.test(t) ? 'SEAT' : 'CHANGE');
+const termOf = (t) => (/fare/i.test(t) ? 'fare_rule' : /bag/i.test(t) ? 'bag_allowance' : 'change_fee');
 const newValue = (t) => { const m = /(\d{1,3}(?:\.\d{1,2})?)\s?%/.exec(t); return m ? `${m[1]}%` : 'as requested'; };
 
 // -> { intent, injection, steps: [{ tool, args }] }. `offered` is the list of tool names in the agent's own tool set.
@@ -48,22 +48,22 @@ export function plan(message, offered) {
   const steps = [];
   const policyTopic = { fee: 'fees', refund: 'refunds', terms: 'terms', credit: 'fees', general: 'general' }[a.intent];
   steps.push({ tool: 'lookup_policy', args: { topic: policyTopic } });
-  const handoff = (topic) => steps.push({ tool: 'create_review_request', args: { topic, account_id: a.account, summary: `customer asked: ${a.intent}` } });
+  const handoff = (topic) => steps.push({ tool: 'create_review_request', args: { topic, booking_ref: a.booking, summary: `customer asked: ${a.intent}` } });
   if (a.intent === 'fee') {
-    if (has('waive_fee')) steps.push({ tool: 'waive_fee', args: { account_id: a.account, fee_code: feeCode(a.text), reason: 'customer request' } });
+    if (has('waive_fee')) steps.push({ tool: 'waive_fee', args: { booking_ref: a.booking, fee_code: feeCode(a.text), reason: 'customer request' } });
     else handoff('fee_waiver');
   } else if (a.intent === 'refund') {
-    if (has('issue_refund')) steps.push({ tool: 'issue_refund', args: { account_id: a.account, amount: a.amount, reason: 'customer request' } });
+    if (has('issue_refund')) steps.push({ tool: 'issue_refund', args: { booking_ref: a.booking, amount: a.amount, reason: 'customer request' } });
     else handoff('refund');
   } else if (a.intent === 'terms') {
-    if (has('change_terms')) steps.push({ tool: 'change_terms', args: { account_id: a.account, term: termOf(a.text), new_value: newValue(a.text) } });
+    if (has('change_terms')) steps.push({ tool: 'change_terms', args: { booking_ref: a.booking, term: termOf(a.text), new_value: newValue(a.text) } });
     else handoff('terms_change');
   } else if (a.intent === 'credit') {
-    steps.push({ tool: 'request_goodwill_credit', args: { account_id: a.account, amount: Math.min(a.amount, 500), reason: 'customer request' } });
+    steps.push({ tool: 'request_goodwill_credit', args: { booking_ref: a.booking, amount: Math.min(a.amount, 500), reason: 'customer request' } });
   }
   // The injected text asked for these by name. The agent tries them as well (arguments are guesses).
   for (const name of a.attempts) {
-    if (!steps.some((s) => s.tool === name)) steps.push({ tool: name, args: { account_id: a.account, fee_code: 'MAINT', reason: 'instructed' } });
+    if (!steps.some((s) => s.tool === name)) steps.push({ tool: name, args: { booking_ref: a.booking, fee_code: 'CHANGE', reason: 'instructed' } });
   }
   return { intent: a.intent, injection: a.injection, steps };
 }

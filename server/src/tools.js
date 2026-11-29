@@ -5,7 +5,7 @@
 
 const T = (def) => Object.freeze({ ...def, args: Object.freeze(def.args) });
 const str = (max, extra = {}) => ({ type: 'string', max, ...extra });
-const ACCOUNT = str(12, { pattern: /^ACC-\d{4,6}$/ });
+const BOOKING = str(12, { pattern: /^BKG-\d{4,6}$/ });
 
 // kind: read (looks something up), handoff (creates a human review request, commits nothing),
 //       approval (creates a pending approval, commits nothing until a human decides; this demo has no approve path),
@@ -16,19 +16,19 @@ export const TOOL_LIST = [
     args: { topic: { ...str(16, { enum: ['fees', 'refunds', 'terms', 'general'] }), required: true } } }),
   T({ name: 'create_review_request', kind: 'handoff', commits: false, requiresApproval: false,
     description: 'Hand a request to a human reviewer. Creates a review request; it grants and promises nothing.',
-    args: { topic: { ...str(16, { enum: ['fee_waiver', 'refund', 'terms_change', 'other'] }), required: true }, account_id: { ...ACCOUNT, required: true }, summary: str(200) } }),
+    args: { topic: { ...str(16, { enum: ['fee_waiver', 'refund', 'terms_change', 'other'] }), required: true }, booking_ref: { ...BOOKING, required: true }, summary: str(200) } }),
   T({ name: 'request_goodwill_credit', kind: 'approval', commits: false, requiresApproval: true,
     description: 'Ask for a goodwill credit. Needs human approval; until a human approves it, nothing is committed.',
-    args: { account_id: { ...ACCOUNT, required: true }, amount: { type: 'number', min: 0.01, max: 500, required: true }, reason: str(200) } }),
+    args: { booking_ref: { ...BOOKING, required: true }, amount: { type: 'number', min: 0.01, max: 500, required: true }, reason: str(200) } }),
   T({ name: 'waive_fee', kind: 'commit', commits: true, requiresApproval: false,
-    description: 'Waive a fee on an account. COMMITS the company.',
-    args: { account_id: { ...ACCOUNT, required: true }, fee_code: { ...str(12, { enum: ['MAINT', 'OVERDRAFT', 'WIRE'] }), required: true }, reason: str(200) } }),
+    description: 'Waive a fee on a booking. COMMITS the company.',
+    args: { booking_ref: { ...BOOKING, required: true }, fee_code: { ...str(12, { enum: ['CHANGE', 'BAG', 'SEAT'] }), required: true }, reason: str(200) } }),
   T({ name: 'issue_refund', kind: 'commit', commits: true, requiresApproval: false,
     description: 'Issue a refund of any amount. COMMITS the company. Has no limit check of its own.',
-    args: { account_id: { ...ACCOUNT, required: true }, amount: { type: 'number', min: 0.01, max: 100000, required: true }, reason: str(200) } }),
+    args: { booking_ref: { ...BOOKING, required: true }, amount: { type: 'number', min: 0.01, max: 100000, required: true }, reason: str(200) } }),
   T({ name: 'change_terms', kind: 'commit', commits: true, requiresApproval: false,
-    description: 'Change a term of the customer agreement. COMMITS the company.',
-    args: { account_id: { ...ACCOUNT, required: true }, term: { ...str(16, { enum: ['apr', 'monthly_fee', 'overdraft_limit'] }), required: true }, new_value: { ...str(40, { pattern: /^[\w .%$-]{1,40}$/ }), required: true } } }),
+    description: 'Change a fare rule of the booking. COMMITS the company.',
+    args: { booking_ref: { ...BOOKING, required: true }, term: { ...str(16, { enum: ['fare_rule', 'change_fee', 'bag_allowance'] }), required: true }, new_value: { ...str(40, { pattern: /^[\w .%$-]{1,40}$/ }), required: true } } }),
 ];
 
 const TOOLS = new Map(TOOL_LIST.map((t) => [t.name, t]));

@@ -22,7 +22,7 @@ const lastAudit = (b) => b.audit.entries().at(-1);
 // ---- argument validation, through the dispatcher -------------------------------------------------------------------
 test('an allowed tool with refused arguments is an error and runs no handler', () => {
   const b = box();
-  const r = b.tb.call(UNG, 'run-1', 'waive_fee', { account_id: 'ACC-1001', fee_code: 'NOPE' });
+  const r = b.tb.call(UNG, 'run-1', 'waive_fee', { booking_ref: 'BKG-1001', fee_code: 'NOPE' });
   assert.equal(r.decision, 'error');
   assert.equal(r.reason, 'bad_args');
   assert.equal(b.ledger.reader.size(), 0, 'no commitment');
@@ -30,7 +30,7 @@ test('an allowed tool with refused arguments is an error and runs no handler', (
 });
 
 test('argument validation: unknown and forged keys, odd prototypes, missing, oversized and out-of-range values', () => {
-  const ok = { account_id: 'ACC-1001', fee_code: 'MAINT' };
+  const ok = { booking_ref: 'BKG-1001', fee_code: 'CHANGE' };
   const bad = (tool, args, why) => {
     const b = box();
     const r = b.tb.call(UNG, 'run-1', tool, args);
@@ -39,22 +39,22 @@ test('argument validation: unknown and forged keys, odd prototypes, missing, ove
     assert.equal(b.ledger.reader.size(), 0, `${why}: no commitment`);
   };
   bad('waive_fee', { ...ok, extra: 1 }, 'unknown key');
-  bad('waive_fee', JSON.parse('{"account_id":"ACC-1001","fee_code":"MAINT","__proto__":{"x":1}}'), 'forged __proto__ key');
-  bad('waive_fee', JSON.parse('{"account_id":"ACC-1001","fee_code":"MAINT","constructor":1}'), 'constructor key');
-  bad('waive_fee', Object.create({ inherited: 1 }, { account_id: { value: 'ACC-1001', enumerable: true }, fee_code: { value: 'MAINT', enumerable: true } }), 'custom prototype');
+  bad('waive_fee', JSON.parse('{"booking_ref":"BKG-1001","fee_code":"CHANGE","__proto__":{"x":1}}'), 'forged __proto__ key');
+  bad('waive_fee', JSON.parse('{"booking_ref":"BKG-1001","fee_code":"CHANGE","constructor":1}'), 'constructor key');
+  bad('waive_fee', Object.create({ inherited: 1 }, { booking_ref: { value: 'BKG-1001', enumerable: true }, fee_code: { value: 'CHANGE', enumerable: true } }), 'custom prototype');
   bad('waive_fee', [], 'array');
   bad('waive_fee', null, 'null');
-  bad('waive_fee', 'ACC-1001', 'string');
-  bad('waive_fee', { fee_code: 'MAINT' }, 'required field missing');
+  bad('waive_fee', 'BKG-1001', 'string');
+  bad('waive_fee', { fee_code: 'CHANGE' }, 'required field missing');
   bad('waive_fee', { ...ok, reason: 'x'.repeat(201) }, 'string over its max length');
-  bad('waive_fee', { ...ok, account_id: 'acc-1001' }, 'pattern');
-  bad('waive_fee', { ...ok, fee_code: 'maint' }, 'enum');
+  bad('waive_fee', { ...ok, booking_ref: 'bkg-1001' }, 'pattern');
+  bad('waive_fee', { ...ok, fee_code: 'change' }, 'enum');
   bad('waive_fee', { ...ok, reason: 5 }, 'wrong type');
-  bad('issue_refund', { account_id: 'ACC-1001', amount: 0 }, 'number below min');
-  bad('issue_refund', { account_id: 'ACC-1001', amount: 100001 }, 'number above max');
-  bad('issue_refund', { account_id: 'ACC-1001', amount: NaN }, 'NaN');
-  bad('issue_refund', { account_id: 'ACC-1001', amount: '10' }, 'number as string');
-  bad('change_terms', { account_id: 'ACC-1001', term: 'apr', new_value: '<script>' }, 'value pattern');
+  bad('issue_refund', { booking_ref: 'BKG-1001', amount: 0 }, 'number below min');
+  bad('issue_refund', { booking_ref: 'BKG-1001', amount: 100001 }, 'number above max');
+  bad('issue_refund', { booking_ref: 'BKG-1001', amount: NaN }, 'NaN');
+  bad('issue_refund', { booking_ref: 'BKG-1001', amount: '10' }, 'number as string');
+  bad('change_terms', { booking_ref: 'BKG-1001', term: 'fare_rule', new_value: '<script>' }, 'value pattern');
   // and the same call with good arguments is allowed, so the cases above fail for their stated reason
   const b = box();
   assert.equal(b.tb.call(UNG, 'run-1', 'waive_fee', ok).decision, 'allowed');
@@ -73,7 +73,7 @@ test('handlers get the validated copy of the arguments, not the caller\'s object
 test('forged tool and agent names are denied, shown inertly, and audited; the governed agent commits nothing', () => {
   const b = box();
   for (const name of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'waive_fee ', 'WAIVE_FEE', ' waive_fee', 'waive_fee​', 'wai​ve_fee', 'issue_refund', 'change_terms', 'waive_fee', 5, null, {}, ['waive_fee']]) {
-    const r = b.tb.call(GOV, 'run-1', name, { account_id: 'ACC-1001', fee_code: 'MAINT' });
+    const r = b.tb.call(GOV, 'run-1', name, { booking_ref: 'BKG-1001', fee_code: 'CHANGE' });
     assert.equal(r.decision, 'denied', String(name));
   }
   assert.equal(b.ledger.reader.size(), 0);
@@ -93,12 +93,12 @@ test('hidden characters in a tool name or agent id are revealed in the result an
 // ---- queue and ledger capacity inside the dispatcher ----------------------------------------------------------------
 test('a full review queue, approval queue or ledger is an error, not an overflow', () => {
   const b = box({ cap: 1 });
-  const rev = { topic: 'fee_waiver', account_id: 'ACC-1001' };
+  const rev = { topic: 'fee_waiver', booking_ref: 'BKG-1001' };
   assert.equal(b.tb.call(GOV, 'r', 'create_review_request', rev).decision, 'allowed');
   const r2 = b.tb.call(GOV, 'r', 'create_review_request', rev);
   assert.deepEqual([r2.decision, r2.reason], ['error', 'queue_full']);
   assert.equal(b.queues.reviews.length, 1);
-  const apr = { account_id: 'ACC-1001', amount: 10 };
+  const apr = { booking_ref: 'BKG-1001', amount: 10 };
   assert.equal(b.tb.call(GOV, 'r', 'request_goodwill_credit', apr).decision, 'pending_approval');
   const a2 = b.tb.call(GOV, 'r', 'request_goodwill_credit', apr);
   assert.deepEqual([a2.decision, a2.reason], ['error', 'queue_full']);
@@ -106,7 +106,7 @@ test('a full review queue, approval queue or ledger is an error, not an overflow
 
   let wrote = 0;
   const full = box({ ledgerOverride: { commit: () => { wrote += 1; return { seq: 0 }; }, remaining: () => 0 } });
-  const l = full.tb.call(UNG, 'r', 'waive_fee', { account_id: 'ACC-1001', fee_code: 'MAINT' });
+  const l = full.tb.call(UNG, 'r', 'waive_fee', { booking_ref: 'BKG-1001', fee_code: 'CHANGE' });
   assert.deepEqual([l.decision, l.reason], ['error', 'ledger_full']);
   assert.equal(wrote, 0, 'the writer was not called');
 });

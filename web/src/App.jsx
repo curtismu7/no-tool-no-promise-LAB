@@ -56,6 +56,7 @@ export default function App() {
     }
     return steps.length ? steps : [{ id: "s1", title: "Talk track", say: talkMd.slice(0, 600) }];
   })();
+  const [brand, setBrand] = useState("AirGuard Airlines");
   const [scenarios, setScenarios] = useState([]);
   const [scenario, setScenario] = useState("fee-waiver");
   const [wording, setWording] = useState("careful");
@@ -89,6 +90,7 @@ export default function App() {
         const [s, g] = await Promise.all([api.getScenarios(), api.getAgents()]);
         if (!live) return;
         setScenarios(s.scenarios); setRegistry(g);
+        if (typeof s.customer?.name === "string" && s.customer.name) setBrand(s.customer.name);
         // A hosted build never asks health for its mode. A local build asks; if health cannot be read, it stays local.
         if (!buildMode()) readHealth().then((h) => { if (live && h?.mode) setMode(h.mode); });
         api.getInfo().then((i) => { if (live) setInfo(i); }).catch(() => {});
@@ -164,7 +166,7 @@ export default function App() {
         <ModeBanner mode={mode} />
         <ReturnLink app="no-tool-no-promise" />
         {error && <p className="alert" role="alert">{error}</p>}
-        <p className="tagline">The tool set is the authorization boundary.</p>
+        <p className="tagline">{brand} support chat. The tool set is the authorization boundary.</p>
         {!presenting && <Story />}
 
         <section className="card picker" aria-labelledby="pick-h">
