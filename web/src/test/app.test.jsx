@@ -79,9 +79,10 @@ test("theme toggle switches data-theme", async () => {
   mockFetch();
   const user = userEvent.setup();
   render(<App />);
-  await user.selectOptions(screen.getByTestId("theme-select"), "dark");
+  await user.click(screen.getByTestId("view-menu"));
+  await user.click(screen.getByTestId("view-theme-dark"));
   expect(document.documentElement.dataset.theme).toBe("dark");
-  await user.selectOptions(screen.getByTestId("theme-select"), "auto");
+  await user.click(screen.getByTestId("view-theme-auto"));
   expect(document.documentElement.dataset.theme).toBeUndefined();
 });
 
