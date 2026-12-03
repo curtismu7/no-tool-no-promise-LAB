@@ -18,6 +18,14 @@ import { chromium } from 'playwright';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const shots = process.env.E2E_SHOTS || path.join(root, '.data', 'e2e-screenshots');
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+// Theme moved from a <select> into the header: View menu, or the Menu sheet on a phone. Open, pick, close.
+async function setTheme(page, value) {
+  const wide = await page.getByTestId('view-menu').isVisible();
+  const opener = page.getByTestId(wide ? 'view-menu' : 'menu-button');
+  await opener.click();
+  await page.getByTestId(`${wide ? 'view' : 'sheet'}-theme-${value}`).click();
+  await opener.click();
+}
 let failures = 0;
 const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); if (!ok) failures += 1; };
 
@@ -134,7 +142,7 @@ try {
   await page.getByRole('button', { name: 'Run both' }).click();
   await page.getByTestId('ledger-entries').waitFor();
   await shot('light-1360');
-  await page.getByTestId('theme-select').selectOption('dark');
+  await setTheme(page, 'dark');
   check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'theme toggles to dark');
   await shot('dark-1360');
 
@@ -147,7 +155,7 @@ try {
   const nameBox = await page.locator('table.registry tbody th code').first().boundingBox();
   check(nameBox && nameBox.height < 30, `a tool name stays on one line at 390px (height ${nameBox?.height})`);
   await shot('dark-390');
-  await page.getByTestId('theme-select').selectOption('light');
+  await setTheme(page, 'light');
   await sleep(200);
   check((await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'no horizontal scroll at 390px, light');
   await shot('light-390');
