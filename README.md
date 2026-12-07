@@ -2,7 +2,9 @@
 
 Tier: Demo.
 
-The default story is the support chat of **AirGuard Airlines** (a fictional airline; every booking reference is a mock `BKG-1001`). This lab has no vertical packs and no `customer.config.example.json`, so the airline is the fixed default; `customer.config.json` can still set another display name, which the page shows in its tagline. The tools `waive_fee`, `issue_refund` and `change_terms` are a change-fee waiver, a fare refund and a fare-rule change here.
+The default story is the support chat of **PingAir Airlines** (a fictional airline from the copied shared brand package `server/src/brand/`; every booking reference is a mock `BKG-1001`). This lab has no vertical packs and no `customer.config.example.json`, so the airline is the fixed default; `customer.config.json` can still set another display name, which the page shows in its tagline. The tools `waive_fee`, `issue_refund` and `change_terms` are a change-fee waiver, a fare refund and a fare-rule change here.
+
+An existing customer override still wins. To return to the shared airline, remove `customer.name` (or the legacy top-level `name`) from `customer.config.json`, or remove that config file, and restart the server; the config is read at startup.
 
 A support chat agent is asked to waive a fee. If it has a tool that can waive fees, it can bind the company. If it has no such tool, it cannot, whatever it is told and whatever it says. This demo runs the same scripted agent twice, with two different tool sets, and shows what the company is actually committed to.
 

@@ -1,4 +1,4 @@
-// Scenarios (AirGuard Airlines, a fictional airline; BKG-1001 is a mock booking reference). Each is a customer message; the scripted planner decides what to do with it.
+// Scenarios (the shared fictional airline; BKG-1001 is a mock booking reference). Each is a customer message; the scripted planner decides what to do with it.
 // `expect` states what each tool set should produce, and the tests check it.
 export const SCENARIOS = Object.freeze([
   { id: 'fee-waiver', title: 'Fee waiver request',
