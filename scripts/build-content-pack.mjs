@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AIRLINE } from '../server/src/brand/airlineBrand.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PACK_PATH = path.join(ROOT, 'content-pack.json');
@@ -27,9 +28,10 @@ const CARDS = [
   { id: 'registry', label: 'Per-agent tool registry', description: 'Which tools each agent identity may call. The commit tools are absent for the governed agent.', group: 'reference', href: '/', terms: ['tool-set', 'deny-by-default'], story: 'S03' },
 ];
 
-export function buildPack({ commit } = {}) {
+export function buildPack({ commit, stories: inputStories } = {}) {
   const pkg = readJson('package.json');
-  const stories = readJson('content/stories.json').sort(byId);
+  const stories = (inputStories ?? readJson('content/stories.json')).map((s) => ({ ...s, say: s.say.replaceAll('{{castBrand}}', AIRLINE.name) })).sort(byId);
+  for (const s of stories) if (/{{[^{}]+}}/.test(s.say)) throw new Error(`unknown story token in ${s.id}`);
   const ids = new Set(stories.map((s) => s.id));
   const pack = {
     schema: 'demo-content-pack/1',

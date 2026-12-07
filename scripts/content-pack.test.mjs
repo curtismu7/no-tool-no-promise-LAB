@@ -24,6 +24,10 @@ test('the validator rejects a broken pack', () => {
   assert.ok(validatePack(pack2).some((e) => /unknown story/.test(e)));
 });
 
+test('a story with an undefined cast token fails generation', () => {
+  assert.throws(() => buildPack({ stories: [{ id: 'S01', title: 'Test', say: '{{unknownCast}}' }] }), /unknown story token/);
+});
+
 test('the pack covers the app and states the residual risk', () => {
   const pack = buildPack();
   for (const id of ['authorization-boundary', 'commitment-ledger', 'deny-by-default', 'tool-set', 'residual-risk', 'unbacked-promise', 'prompt-injection', 'handoff-to-human', 'approval-required-tool', 'scripted-planner', 'inert-text', 'audit-log']) assert.ok(pack.glossary.some((g) => g.id === id), id);
@@ -35,11 +39,12 @@ test('the pack covers the app and states the residual risk', () => {
   assert.equal(pack.demo.catalog, 'D31');
 });
 
-test('every story says exactly what the UI story strip says', () => {
-  const jsx = fs.readFileSync(new URL('../web/src/components/Story.jsx', import.meta.url), 'utf8');
+test('every story says exactly what the UI story strip says', async () => {
+  const { STORY } = await import('../web/src/storyData.js');
+  const { AIRLINE } = await import('../server/src/brand/airlineBrand.js');
+  const rendered = new Map(STORY);
   for (const s of buildPack().stories) {
-    assert.ok(jsx.includes(`"${s.title}"`), `Story.jsx does not carry the title of ${s.id}`);
-    assert.ok(jsx.includes(`"${s.say}"`), `Story.jsx does not carry the text of ${s.id}`);
+    assert.equal(rendered.get(s.title), s.say.replaceAll('{{castBrand}}', AIRLINE.name), `Story.jsx does not carry the text of ${s.id}`);
   }
 });
 

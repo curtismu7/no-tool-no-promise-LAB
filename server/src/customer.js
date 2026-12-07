@@ -3,9 +3,10 @@
 // values come from a config file the operator supplies, never from the demo data.
 // Shape mirrors the family standard (privilege-demo web/src/customer.js).
 import fs from 'node:fs';
+import { AIRLINE } from './brand/airlineBrand.js';
 
 export const DEFAULT_CUSTOMER = {
-  name: 'AirGuard Airlines',
+  name: AIRLINE.name,
   tagline: 'The tool set is the authorization boundary',
   cast: {},        // { [castId]: "Display Name" } — overrides vertical.cast names in the story panel
   vocabulary: {},  // { [term]: "Replacement" } — overrides vertical.vocab in the story panel

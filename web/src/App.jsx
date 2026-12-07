@@ -15,6 +15,7 @@ import TopMenu, { applyFontSize } from "./top-menu/TopMenu.jsx";
 import TalkTrackDialog from "./talk-track/TalkTrackDialog.jsx";
 import talkMd from "../../docs/talk-track.md?raw";
 import { workspaceId } from "./lib/workspace.js";
+import { AIRLINE } from "../../server/src/brand/airlineBrand.js";
 
 import fs from "node:fs";
 const LAB_VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version || null; } catch { return null; } })();
@@ -56,7 +57,7 @@ export default function App() {
     }
     return steps.length ? steps : [{ id: "s1", title: "Talk track", say: talkMd.slice(0, 600) }];
   })();
-  const [brand, setBrand] = useState("AirGuard Airlines");
+  const [brand, setBrand] = useState(AIRLINE.name);
   const [scenarios, setScenarios] = useState([]);
   const [scenario, setScenario] = useState("fee-waiver");
   const [wording, setWording] = useState("careful");

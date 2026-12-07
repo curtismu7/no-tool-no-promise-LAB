@@ -2,6 +2,8 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App.jsx";
+import { STORY } from "../storyData.js";
+import { AIRLINE, findRetiredNames } from "../../../server/src/brand/airlineBrand.js";
 import { governedRun, ledger, registry, reviews, scenarios, ungovernedRun } from "./fixtures.js";
 
 function mockFetch() {
@@ -24,18 +26,21 @@ function mockFetch() {
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-test("the default page is AirGuard Airlines, with no earlier brand or bank wording, before and after a run", async () => {
+test("the default page is the shared airline, with no earlier brand or bank wording, before and after a run", async () => {
   mockFetch();
   const user = userEvent.setup();
   const { container } = render(<App />);
   await screen.findByRole("radio", { name: "Fee waiver request" });
-  expect(screen.getByText(/AirGuard Airlines support chat/)).toBeInTheDocument();
+  expect(screen.getByText(new RegExp(`${AIRLINE.name} support chat`))).toBeInTheDocument();
   const RETIRED = /Meridian|Skyline|Northwind|Contoso|Fabrikam|Harbor|Vellum|Tessera|Hostile MCP|\bbank|\bchecking\b|\binterest\b|\baccount\b/i;
-  expect(container.textContent).toMatch(/passenger writes to AirGuard Airlines/);
+  expect(container.textContent).toContain(`passenger writes to ${AIRLINE.name}`);
   expect(container.textContent).not.toMatch(RETIRED);
+  expect(findRetiredNames(container.textContent)).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Run both" }));
   await screen.findByTestId("ledger-entries");
   expect(container.textContent).not.toMatch(RETIRED);
+  expect(findRetiredNames(container.textContent)).toEqual([]);
+  for (const [, text] of STORY) expect(text).not.toMatch(/{{[^{}]+}}/);
 });
 
 test("the brand shown is the customer name the server sends, so a saved customer config keeps working", async () => {
